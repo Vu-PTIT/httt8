@@ -1,0 +1,5 @@
+PASS Chặn lập hóa đơn trước khi xuất: {'detail': 'Cần xuất kho trước khi lập hóa đơn.'}
+PASS Xuất đồng thời, lập hóa đơn một lần: {"id": 1, "customer": "Khách thử", "items": [{"order_id": 1, "code": "SP01", "qty": 3, "price": 150000}], "total": 450000, "delivery": 1, "invoice": {"id": 1, "delivery_id": 1, "amount": 450000}, "payment": null}
+PASS Sai tiền, sai hóa đơn: chưa thanh toán
+PASS Thu đủ và gửi lặp: GD-001
+PASS Thiếu hàng và hoàn tác đơn nhiều dòng: {'SP01': 7, 'SP02': 6}
