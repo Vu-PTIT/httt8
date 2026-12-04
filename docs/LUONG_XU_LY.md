@@ -11,6 +11,32 @@ flowchart LR
     D --> E["Đã thanh toán"]
 ```
 
+## Ranh giới các phân hệ trong mã nguồn
+
+```mermaid
+flowchart TB
+    UI["Tầng trình bày · React"] -->|"HTTP / JSON"| APP
+    subgraph API["Tầng logic · FastAPI"]
+        APP["app.py · Đăng ký router"]
+        APP --> SALES["sales.py · Bán hàng"]
+        APP --> STOCK["inventory.py · Kho"]
+        APP --> BILL["invoicing.py · Hóa đơn / Thu tiền"]
+        SALES --> DB["database.py · Kết nối và lược đồ chung"]
+        STOCK --> DB
+        BILL --> DB
+    end
+    DB -->|"SQL"| PG["Tầng dữ liệu · PostgreSQL"]
+```
+
+| Thành phần | Trách nhiệm |
+|---|---|
+| [Bán hàng](../routers/sales.py) | Tạo đơn, chốt giá và tổng hợp chi tiết đơn cùng các chứng từ liên kết. |
+| [Kho](../routers/inventory.py) | Đọc danh mục và tồn, tạo phiếu xuất và cập nhật tồn trong một giao dịch. |
+| [Hóa đơn và thu tiền](../routers/invoicing.py) | Tính hóa đơn từ lượng thực xuất, đối chiếu tiền và ghi xác nhận thu. |
+| [Khởi tạo ứng dụng](../app.py) | Gắn ba router, tạo bảng và nạp dữ liệu mẫu lúc khởi động, xử lý lỗi ràng buộc dùng chung. |
+
+Ba router chạy trong cùng ứng dụng FastAPI. Các phân hệ trao đổi dữ liệu qua chứng từ lưu trong PostgreSQL. Kho đọc dòng đơn của Bán hàng, Hóa đơn đọc phiếu xuất của Kho, và màn hình chi tiết đơn tổng hợp các chứng từ qua khóa ngoại.
+
 ## Luồng chính
 
 1. **Lập đơn.** Trình duyệt lấy danh mục và danh sách đơn bằng hai yêu cầu GET. Khi người dùng lưu đơn, frontend gửi tên khách hàng cùng danh sách mã hàng và số lượng. Backend lấy giá từ `product`, tạo `sale_order` và ghi `sale_line` trong cùng giao dịch. Hệ thống kiểm tra số lượng khả dụng ở bước xuất kho.

@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu PostgreSQL
 
-Backend định nghĩa bảy bảng bằng SQLAlchemy Core trong [app.py](../app.py). Docker Compose khai báo PostgreSQL 16, cổng `5432` trên localhost và volume `erp_data`. Biến môi trường `DATABASE_URL` cho phép chọn kết nối khác.
+Backend định nghĩa bảy bảng bằng SQLAlchemy Core trong [database.py](../database.py). Docker Compose khai báo PostgreSQL 16, cổng `5432` trên localhost và volume `erp_data`. Biến môi trường `DATABASE_URL` cho phép chọn kết nối khác.
 
 ```mermaid
 erDiagram

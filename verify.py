@@ -11,6 +11,7 @@ import uvicorn
 import httpx
 from sqlalchemy import create_engine
 import app
+import database
 
 
 def verify(client):
@@ -65,11 +66,11 @@ def verify(client):
 
 if __name__ == "__main__":
     schema = "verify_" + uuid.uuid4().hex
-    original = app.engine
+    original = database.engine
     with original.begin() as db:
         db.exec_driver_sql(f"CREATE SCHEMA {schema}")
     url = original.url.update_query_dict({"options": "-csearch_path="+schema})
-    app.engine = create_engine(url)
+    database.engine = create_engine(url)
     try:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
@@ -89,7 +90,7 @@ if __name__ == "__main__":
                 server.should_exit = True
                 thread.join()
     finally:
-        app.engine.dispose()
-        app.engine = original
+        database.engine.dispose()
+        database.engine = original
         with original.begin() as db:
             db.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
