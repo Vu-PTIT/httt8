@@ -1,17 +1,24 @@
 """Chạy kiểm thử HTTP với một schema PostgreSQL riêng cho từng lượt."""
+
 import json
-import os
 import socket
+import sys
 import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Thread
-import uvicorn
 
 import httpx
+import uvicorn
 from sqlalchemy import create_engine
-import app
-import database
+
+BACKEND_DIR = Path(__file__).resolve().parent
+if str(BACKEND_DIR) not in sys.path:
+    sys.path.insert(0, str(BACKEND_DIR))
+
+import main  # noqa: E402
+from db import session as db_session  # noqa: E402
 
 
 def verify(client):
@@ -34,13 +41,13 @@ def verify(client):
     oid = order([{"code": "SP01", "qty": 3}])
     path = f"orders/{oid}"
     assert stock()["SP01"] == 10
-    early = post(path+"/invoice", 409)
+    early = post(path + "/invoice", 409)
     print("PASS Chặn lập hóa đơn trước khi xuất:", early)
     with ThreadPoolExecutor(2) as workers:
-        statuses = sorted(workers.map(lambda _: client.post(path+"/delivery").status_code, range(2)))
+        statuses = sorted(workers.map(lambda _: client.post(path + "/delivery").status_code, range(2)))
     assert statuses == [201, 409] and stock()["SP01"] == 7
-    iid = post(path+"/invoice", 201)["id"]
-    post(path+"/invoice", 409)
+    iid = post(path + "/invoice", 201)["id"]
+    post(path + "/invoice", 409)
     invoice = get(path)
     assert invoice["invoice"]["amount"] == 450000 and invoice["payment"] is None
     print("PASS Xuất đồng thời, lập hóa đơn một lần:", json.dumps(invoice, ensure_ascii=False))
@@ -56,33 +63,33 @@ def verify(client):
     print("PASS Thu đủ và gửi lặp:", get(path)["payment"])
     bad = order([{"code": "SP01", "qty": 8}])
     post(f"orders/{bad}/delivery", 409)
-    multi = order([{"code":"SP01","qty":1},{"code":"SP02","qty":7}])
+    multi = order([{"code": "SP01", "qty": 1}, {"code": "SP02", "qty": 7}])
     post(f"orders/{multi}/delivery", 409)
-    assert stock() == {"SP01":7,"SP02":6}
-    for n in [multi,bad]:
+    assert stock() == {"SP01": 7, "SP02": 6}
+    for n in [multi, bad]:
         assert get(f"orders/{n}")["delivery"] is None and get(f"orders/{n}")["invoice"] is None
     print("PASS Thiếu hàng và hoàn tác đơn nhiều dòng:", stock())
 
 
 if __name__ == "__main__":
     schema = "verify_" + uuid.uuid4().hex
-    original = database.engine
+    original = db_session.engine
     with original.begin() as db:
         db.exec_driver_sql(f"CREATE SCHEMA {schema}")
-    url = original.url.update_query_dict({"options": "-csearch_path="+schema})
-    database.engine = create_engine(url)
+    url = original.url.update_query_dict({"options": "-csearch_path=" + schema})
+    db_session.engine = create_engine(url)
     try:
         with socket.socket() as sock:
             sock.bind(("127.0.0.1", 0))
             port = sock.getsockname()[1]
-            server = uvicorn.Server(uvicorn.Config(app.app, log_level="warning"))
-            thread = Thread(target=server.run, kwargs={"sockets":[sock]})
+            server = uvicorn.Server(uvicorn.Config(main.app, log_level="warning"))
+            thread = Thread(target=server.run, kwargs={"sockets": [sock]})
             thread.start()
             try:
                 for _ in range(150):
                     if server.started or not thread.is_alive():
                         break
-                    time.sleep(.1)
+                    time.sleep(0.1)
                 assert server.started, "API chưa sẵn sàng"
                 with httpx.Client(base_url=f"http://127.0.0.1:{port}/api/", trust_env=False) as client:
                     verify(client)
@@ -90,7 +97,7 @@ if __name__ == "__main__":
                 server.should_exit = True
                 thread.join()
     finally:
-        database.engine.dispose()
-        database.engine = original
+        db_session.engine.dispose()
+        db_session.engine = original
         with original.begin() as db:
             db.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")

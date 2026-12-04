@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu PostgreSQL
 
-Backend định nghĩa bảy bảng bằng SQLAlchemy Core trong [database.py](../database.py). Docker Compose khai báo PostgreSQL 16, cổng `5432` trên localhost và volume `erp_data`. Biến môi trường `DATABASE_URL` cho phép chọn kết nối khác.
+Backend định nghĩa bảy bảng bằng SQLAlchemy Core trong [models.py](../backend/db/models.py) và cấu hình kết nối trong [session.py](../backend/db/session.py). Docker Compose khai báo PostgreSQL 16, cổng `5432` trên localhost và volume `erp_data`. Biến môi trường `DATABASE_URL` cho phép chọn kết nối khác.
 
 ```mermaid
 erDiagram
@@ -46,4 +46,4 @@ Khi API khởi động, `meta.create_all(engine)` tạo các bảng còn thiếu
 | SP01 | Sổ tay bìa vải | 150.000 | 10 |
 | SP02 | Bút máy ngòi mảnh | 85.000 | 6 |
 
-`verify.py` tạo schema PostgreSQL riêng cho mỗi lượt chạy, khởi động API với schema đó và dọn schema sau khi kết thúc. [Cấu hình Compose](../compose.yaml) · [Mã kiểm thử](../verify.py) · [Luồng xử lý](LUONG_XU_LY.md)
+`backend/verify.py` tạo schema PostgreSQL riêng cho mỗi lượt chạy, khởi động API với schema đó và dọn schema sau khi kết thúc. [Cấu hình Compose](../compose.yaml) · [Mã kiểm thử](../backend/verify.py) · [Luồng xử lý](LUONG_XU_LY.md)

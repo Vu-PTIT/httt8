@@ -15,13 +15,16 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    UI["Tầng trình bày · React"] -->|"HTTP / JSON"| APP
-    subgraph API["Tầng logic · FastAPI"]
-        APP["app.py · Đăng ký router"]
-        APP --> SALES["sales.py · Bán hàng"]
-        APP --> STOCK["inventory.py · Kho"]
-        APP --> BILL["invoicing.py · Hóa đơn / Thu tiền"]
-        SALES --> DB["database.py · Kết nối và lược đồ chung"]
+    UI["frontend/src · React + Vite"] -->|"HTTP / JSON (/api)"| APP
+    subgraph BACKEND["backend · Tầng logic và truy cập dữ liệu"]
+        APP["main.py · FastAPI & đăng ký router"]
+        APP --> SALES["api/sales.py · Bán hàng"]
+        APP --> STOCK["api/inventory.py · Kho"]
+        APP --> BILL["api/invoicing.py · Hóa đơn / Thu tiền"]
+        SALES --> SCH["schemas/ · Kiểm tra & chuẩn hóa dữ liệu"]
+        STOCK --> SCH
+        BILL --> SCH
+        SALES --> DB["db/session.py & db/models.py · Kết nối và lược đồ"]
         STOCK --> DB
         BILL --> DB
     end
@@ -30,10 +33,12 @@ flowchart TB
 
 | Thành phần | Trách nhiệm |
 |---|---|
-| [Bán hàng](../routers/sales.py) | Tạo đơn, chốt giá và tổng hợp chi tiết đơn cùng các chứng từ liên kết. |
-| [Kho](../routers/inventory.py) | Đọc danh mục và tồn, tạo phiếu xuất và cập nhật tồn trong một giao dịch. |
-| [Hóa đơn và thu tiền](../routers/invoicing.py) | Tính hóa đơn từ lượng thực xuất, đối chiếu tiền và ghi xác nhận thu. |
-| [Khởi tạo ứng dụng](../app.py) | Gắn ba router, tạo bảng và nạp dữ liệu mẫu lúc khởi động, xử lý lỗi ràng buộc dùng chung. |
+| [Bán hàng](../backend/api/sales.py) | Tạo đơn, chốt giá và tổng hợp chi tiết đơn cùng các chứng từ liên kết. |
+| [Kho](../backend/api/inventory.py) | Đọc danh mục và tồn, tạo phiếu xuất và cập nhật tồn trong một giao dịch. |
+| [Hóa đơn và thu tiền](../backend/api/invoicing.py) | Tính hóa đơn từ lượng thực xuất, đối chiếu tiền và ghi xác nhận thu. |
+| [Lược đồ dữ liệu API](../backend/schemas/__init__.py) | Định nghĩa Pydantic schemas đầu vào/đầu ra tách biệt theo từng phân hệ. |
+| [Tầng dữ liệu](../backend/db/__init__.py) | Khởi tạo kết nối (`session.py`), nạp dữ liệu mẫu và khai báo 7 bảng (`models.py`). |
+| [Khởi tạo ứng dụng](../backend/main.py) | Gắn ba router, khởi tạo bảng lúc khởi động và xử lý lỗi ràng buộc dùng chung. |
 
 Ba router chạy trong cùng ứng dụng FastAPI. Các phân hệ trao đổi dữ liệu qua chứng từ lưu trong PostgreSQL. Kho đọc dòng đơn của Bán hàng, Hóa đơn đọc phiếu xuất của Kho, và màn hình chi tiết đơn tổng hợp các chứng từ qua khóa ngoại.
 
